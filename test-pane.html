@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Injury log test</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 -apple-system,Helvetica,sans-serif;margin:0;padding:18px}h1{font-size:22px;margin:0 0 8px}button,input{font:inherit;min-height:44px;padding:8px 14px;margin:4px 0;width:100%;box-sizing:border-box}#out{font-weight:700;overflow-wrap:anywhere}</style></head><body>
+<h1>Injury log test</h1>
+<p>This panel only starts the window and saves to the document.</p>
+<button id="go" disabled>Open window</button>
+<p id="out" role="status">Loading...</p>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'injuryLogTest';
+let win = null;
+const say = t => { $('out').textContent = t; };
+const saved = () => Office.context.document.settings.get(KEY);
+
+Office.onReady(info => {
+  if (!info.host) { say('This page is live. Open it from inside Word to run the test.'); return; }
+  $('go').disabled = false;
+  say(saved() ? 'Saved in this document: ' + saved() : 'Ready. Nothing saved in this document yet.');
+});
+
+function reply(text) {
+  try { if (win) win.messageChild(text); } catch (e) { say('Saved, but could not reply to the window: ' + e.message); }
+}
+
+$('go').onclick = () => {
+  Office.context.ui.displayDialogAsync(new URL('test-window.html', location.href).href, { height: 85, width: 28 }, r => {
+    if (r.status === Office.AsyncResultStatus.Failed) { say('Could not open the window: ' + r.error.code + ' ' + r.error.message); return; }
+    win = r.value;
+    say('Window opened.');
+    win.addEventHandler(Office.EventType.DialogMessageReceived, a => {
+      const s = Office.context.document.settings;
+      s.set(KEY, String(a.message));
+      s.saveAsync(x => {
+        const ok = x.status === Office.AsyncResultStatus.Succeeded;
+        say(ok ? 'Saved in this document: ' + saved() : 'Save failed: ' + x.error.message);
+        reply(ok ? 'Word saved: ' + saved() : 'Word could not save it.');
+      });
+    });
+    win.addEventHandler(Office.EventType.DialogEventReceived, a => { win = null; say('Window closed (code ' + a.error + ').'); });
+  });
+};
+</script></body></html>

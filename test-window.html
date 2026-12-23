@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Injury log window</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 -apple-system,Helvetica,sans-serif;margin:0;padding:18px}h1{font-size:22px;margin:0 0 8px}button,input{font:inherit;min-height:44px;padding:8px 14px;margin:4px 0;width:100%;box-sizing:border-box}#out{font-weight:700;overflow-wrap:anywhere}</style></head><body>
+<h1>Injury log window</h1>
+<p>Drag this to the left of your document, then click into the document and type.</p>
+<label for="txt">Test text (nothing real)</label>
+<input id="txt" value="hello from the window">
+<button id="send" disabled>Save to document</button>
+<p id="out" role="status">Loading...</p>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => { $('out').textContent = t; };
+Office.onReady(info => {
+  if (!info.host) { say('This page is live. It only works when opened from the Word add-in.'); return; }
+  $('send').disabled = false;
+  say('Connected.');
+  Office.context.ui.addHandlerAsync(Office.EventType.DialogParentMessageReceived, a => say(a.message));
+});
+$('send').onclick = () => { say('Sending...'); Office.context.ui.messageParent($('txt').value); };
+</script></body></html>
