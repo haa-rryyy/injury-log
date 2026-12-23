@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Injury log</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 -apple-system,Helvetica,sans-serif;margin:0;padding:18px}h1{font-size:22px;margin:0 0 8px}button{font:inherit;min-height:44px;padding:8px 14px;width:100%}</style></head><body>
+<h1>Injury log</h1>
+<p>Use the <b>Injury Log</b> button on the Home tab. You can close this panel.</p>
+<button id="go" disabled>Open injury log</button>
+<p id="out" role="status"></p>
+<script>
+// Runs in the background for each open document. Opens the window and keeps its data in the document.
+const KEY = 'injuryLog';
+let win = null, opening = false;
+const say = t => { document.getElementById('out').textContent = t; };
+const send = m => { try { if (win) win.messageChild(JSON.stringify(m)); } catch (e) { say(e.message); } };
+
+// SetPatientDetails writes the title to a custom document property called PtTitle
+async function title() {
+  try {
+    return await Word.run(async c => {
+      const p = c.document.properties.customProperties.getItemOrNullObject('PtTitle');
+      p.load('value');
+      await c.sync();
+      return p.isNullObject ? '' : String(p.value);
+    });
+  } catch (e) { return ''; }
+}
+
+async function hear(a) {
+  let m;
+  try { m = JSON.parse(a.message); } catch { return; }
+  const s = Office.context.document.settings;
+  if (m.do === 'hello') send({ do: 'load', S: s.get(KEY), title: await title() });
+  else if (m.do === 'title') send({ do: 'title', title: await title() });
+  else if (m.do === 'save') {
+    if (m.S.items.length) s.set(KEY, m.S); else s.remove(KEY);   // an empty log leaves nothing behind
+    s.remove('injuryLogTest');
+    s.saveAsync(r => send({ do: 'saved', seq: m.seq, error: r.status === Office.AsyncResultStatus.Failed ? r.error.message : '' }));
+  }
+}
+
+function openLog(done) {
+  if (win || opening) { done(); return; }
+  opening = true;
+  Office.context.ui.displayDialogAsync(new URL('window.html', location.href).href, { height: 85, width: 30 }, r => {
+    opening = false;
+    if (r.status === Office.AsyncResultStatus.Failed) say('Could not open the window: ' + r.error.message);
+    else {
+      win = r.value;
+      win.addEventHandler(Office.EventType.DialogMessageReceived, hear);
+      win.addEventHandler(Office.EventType.DialogEventReceived, () => { win = null; });
+    }
+    done();
+  });
+}
+
+Office.onReady(i => {
+  if (!i.host) { say('This page is live. Open it from Word.'); return; }
+  const b = document.getElementById('go');
+  b.disabled = false;
+  b.onclick = () => openLog(() => {});
+});
+Office.actions.associate('openInjuryLog', e => openLog(() => e.completed()));
+</script></body></html>

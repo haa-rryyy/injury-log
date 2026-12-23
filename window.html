@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Injury log</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171214);--ink:light-dark(#231a1c,#f5ebe9);--dim:light-dark(#66565a,#bdaaa9);--field:light-dark(#f7e4dd,#2c2023);--body:light-dark(#fff,#1b1517);--line:light-dark(#cdb5ae,#5a464a);--red:light-dark(#c0102b,#ff8088);--blue:light-dark(#124fb5,#86b6ff);--btn:light-dark(#231a1c,#f5ebe9);--btnink:light-dark(#fff,#231a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,fieldset{margin:0;padding:0;border:0}ul{list-style:none}[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--btn);color:var(--btnink);border-color:var(--btn);font-weight:700}
+input[type=text],select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:flex;align-items:center;min-height:44px;padding:6px 13px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.inj{color:var(--red)}.pro{color:var(--blue)}.dim{color:var(--dim);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>
+button,input[type=text],select,textarea,.seg span{min-height:34px!important;padding:5px 10px!important}
+header{padding:12px 14px 10px!important}h1{font-size:23px!important}#fig{padding:10px 14px 12px!important}#lists{padding:12px 14px 24px!important}
+.bar{gap:8px 16px!important;margin-bottom:8px!important}#tip{font-size:14px;margin-bottom:8px!important}#opts li{min-height:34px!important;padding:5px 9px!important}
+#form{gap:9px!important;padding:0 14px 12px!important;width:min(326px,calc(100vw - 16px))!important}#form h2{margin:0 -14px!important;padding:9px 14px 4px!important;font-size:17px!important}legend,.lab{margin-bottom:3px!important}
+.item .act button{min-height:28px!important;padding:0 2px!important}#place{font-size:13px}.view svg{height:clamp(230px,43vh,430px)!important}#stat.bad{color:var(--red);font-weight:700}
+</style></head><body>
+<style>
+header{padding:18px 20px 14px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;justify-content:space-between;max-width:1240px;margin:auto}
+h1{font-size:32px;line-height:1.05}.act{display:flex;gap:8px;flex-wrap:wrap}
+#app{display:grid;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:auto}
+</style>
+<header><div><h1>Injury log</h1><p class="dim" id="stat" role="status">Connecting to Word…</p></div>
+<div class="act"><button class="main" id="new">Log injury</button><button id="undo">Undo</button><button id="clear">Clear all</button></div></header>
+<div id="app">
+<style>
+#form{position:fixed;z-index:10;left:8px;top:8px;width:min(350px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;padding:0 18px 16px;border:1.5px solid var(--ink);border-radius:12px;background:var(--bg);box-shadow:0 10px 34px #0004;display:grid;gap:13px;align-content:start}
+#form h2{font-size:20px;margin:0 -18px;padding:13px 18px 9px;cursor:move;touch-action:none;user-select:none}legend,.lab{display:block;font-weight:700;padding:0;margin-bottom:6px}
+.pick{position:relative}#opts{position:relative;max-height:146px;overflow:auto;background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;margin-top:4px}
+#opts li{display:flex;align-items:center;gap:10px;padding:9px 11px;min-height:44px;cursor:pointer}#opts li[aria-selected=true]{background:var(--field)}
+#opts svg,.item svg{width:26px;height:26px;flex:none}#opts small{color:var(--dim);margin-left:auto;font-size:14px}
+#err:empty{display:none}#form h2{line-height:1.2}#form .seg span{padding:6px 11px}#warn{background:var(--field);border-radius:8px;padding:10px 12px}#warn button{margin-top:8px}
+.injc:checked+span{background:var(--red)!important;border-color:var(--red)!important}.proc:checked+span{background:var(--blue)!important;border-color:var(--blue)!important}
+</style>
+<form id="form" autocomplete="off" role="dialog" aria-labelledby="ftitle">
+<h2 id="ftitle">New entry</h2>
+<fieldset><legend>Type</legend><div class="seg"><label><input type="radio" name="type" id="t-inj" class="injc" value="inj" checked><span>Injury</span></label><label><input type="radio" name="type" id="t-pro" class="proc" value="pro"><span>Procedure</span></label></div></fieldset>
+<fieldset><legend>Patient’s side</legend><div class="seg"><label><input type="radio" name="side" id="s-r" value="R"><span>Right</span></label><label><input type="radio" name="side" id="s-l" value="L"><span>Left</span></label><label><input type="radio" name="side" id="s-m" value="M"><span>Midline or other</span></label></div></fieldset>
+<div><label class="lab" for="sym">Symbol</label><div class="pick"><input type="text" id="sym" role="combobox" aria-expanded="false" aria-controls="opts" aria-autocomplete="list" placeholder="Search, e.g. fracture or #"><ul id="opts" role="listbox" hidden></ul></div></div>
+<div><label class="lab" for="note">Note</label><textarea id="note" rows="1" placeholder="e.g. Distal radius fracture"></textarea></div>
+<p id="place" role="status"></p>
+<div id="warn" hidden><p id="warntext"></p><button type="button" id="swap"></button></div>
+<p id="err" class="inj" role="alert"></p>
+<div class="act"><button class="main" id="save">Save entry</button><button type="button" id="cancel">Cancel</button></div>
+</form>
+<style>
+#fig{background:var(--field);padding:16px 20px 18px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;margin-bottom:12px}
+#title{width:auto}#tip{margin-bottom:12px}#views{display:grid;gap:8px 4px}
+.view{text-align:center}.view h3{font-size:16px}.view svg{display:block;width:100%;height:clamp(300px,56vh,500px)}
+.view svg{cursor:crosshair}
+.sk{fill:var(--body);stroke:var(--ink);stroke-width:1.7;stroke-linejoin:round}.dt{fill:none;stroke:var(--line);stroke-width:1.3;stroke-linecap:round}.hr{fill:var(--line);stroke:var(--ink);stroke-width:1.5}
+.lr{font-weight:700;font-size:17px;fill:var(--dim)}
+.mk circle.h{fill:var(--body);opacity:.88}.mk text{font-size:13px;font-weight:700;fill:currentColor;paint-order:stroke;stroke:var(--field);stroke-width:4px}
+.mk.on circle.h{stroke:currentColor;stroke-width:2;opacity:1}.mk{cursor:pointer}#app.draft .mk:not(.new){pointer-events:none;opacity:.45}
+.cur{fill:none;stroke:var(--ink);stroke-width:1.5}
+</style>
+<section id="fig" aria-label="Body diagram"><div class="bar">
+<fieldset><legend>Views</legend><div class="seg" id="vs"></div></fieldset>
+<fieldset><legend>Model</legend><div class="seg"><label><input type="radio" name="model" id="m-m" value="m"><span>Male</span></label><label><input type="radio" name="model" id="m-f" value="f" checked><span>Female</span></label></div></fieldset></div>
+<p id="mx" class="dim" hidden></p>
+<p id="tip"><b>Click the body to log an injury or procedure.</b> Click a symbol to edit it.</p>
+<div id="views"></div></section>
+<style>
+#lists{padding:18px 20px 32px}.two{display:grid;grid-template-columns:1fr 1fr}.two>div{padding-right:14px}.two>div+div{padding:0 0 0 14px;border-left:1.5px solid var(--line)}
+#lists h2{font-size:19px;margin-bottom:6px}.item{display:grid;grid-template-columns:26px 1fr;gap:3px 9px;padding:10px 0;border-top:1px solid var(--line)}
+.item p{overflow-wrap:break-word}.item .act{grid-column:2;gap:14px}.item .act button{border:0;padding:0 2px;min-height:44px;background:none;color:var(--dim);text-decoration:underline;font-size:15px}
+#mid{margin-top:16px;border-top:1.5px solid var(--line);padding-top:14px}
+</style>
+<section id="lists" aria-label="Logged entries"><div class="two"><div><h2>Right</h2><ul id="lR"></ul></div><div><h2>Left</h2><ul id="lL"></ul></div></div><div id="mid"><h2>Midline or other</h2><ul id="lM"></ul></div></section>
+</div>
+<p id="say" class="sr" role="status"></p>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// ---- Symbols: id, name, code, extra search words, type, 24x24 drawing. Edit here. ----
+const dot=(x,y,r=1.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
+const SYM=[
+['fx','Fracture','#','fx break broken bone','inj','<path d="M9.500 3 7 21M17 3l-2.500 18M4 9h17M3 15h17" stroke-width="2.800"/>'],
+['bruise','Bruise or contusion','BR','bruising haematoma hematoma','inj','<circle cx="12" cy="12" r="7.5" fill="currentColor"/>'],
+['abr','Abrasion','AB','scrape graze','inj',[[6,7],[12,5],[18,7],[8,12],[15,11],[5,17],[12,17],[19,16]].map(p=>dot(...p)).join('')],
+['lac','Cut, laceration or open wound','LAC','cuts wounds','inj','<path d="M4 18 20 6M2.500 14.500l4 6M17.500 3.500l4 6M10 10l4 5"/>'],
+['pun','Puncture or bite','PW','stab needle','inj','<circle cx="12" cy="12" r="9"/><path d="m8 8 8 8M16 8l-8 8"/>'],
+['burn','Burn or scald','BN','thermal friction burns','inj','<path d="M12 2c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 2-3 2-6 1-10z"/>'],
+['spr','Sprain or strain','SP','ligament muscle whiplash','inj','<path d="M2 12l4-6 4 12 4-12 4 12 4-6"/>'],
+['swell','Swelling','SW','oedema edema','inj','<circle cx="12" cy="12" r="9" stroke-dasharray="4 3.200"/>'],
+['amp','Amputation or avulsion','AMP','loss','inj','<path d="M5 8h14v8H5zM3 21 21 3"/>'],
+['dis','Dislocation','DL','subluxation joint','inj','<circle cx="8" cy="9" r="5"/><path d="M11 21a5 5 0 1 1 8-6"/>'],
+['tear','Tear or rupture','TR','tendon ligament meniscus rotator cuff','inj','<path d="M2 9h7l3 3-3 3H2M22 9h-5l-3 3 3 3h5"/>'],
+['crush','Crush injury','CR','crushing compression','inj','<path d="M3 4h18M3 20h18M12 4v5M9 7l3 3 3-3M12 20v-5M9 17l3-3 3 3"/>'],
+['organ','Internal organ damage','IO','visceral spleen liver kidney lung bowel','inj','<path d="M8 3c5-2 11 2 11 9s-5 10-9 9-3-5-1-7 1-3-2-4-4-5 1-7z"/><path d="M12 9v4M12 16v.01"/>'],
+['chron','Chronic joint or muscle condition','CJM','arthritis osteoarthritis degenerative back pain tendinopathy','inj','<path d="M7 2v5a5 5 0 0 0 10 0V2M7 22v-5a5 5 0 0 1 10 0v5"/>'],
+['psych','Stress or mental health condition','MH','psychological psychiatric ptsd anxiety depression','inj','<path d="M8 22v-4H5v-4l-2-1 2-4a8 8 0 1 1 13 6v7"/><path d="M9 9q2-3 3 0t3 0"/>'],
+['nerve','Nerve injury','NV','numbness neuropathy','inj','<path d="M12 22V12M12 12 5 3M12 12l7-9M12 16l-5-3M12 16l5-3"/>'],
+['oth','Other injury','OI','pain','inj','<path d="M12 3v18M4 7.500l16 9M20 7.500l-16 9"/>'],
+['scar','Open surgery or scar','OP','incision operation','pro','<path d="M12 2v20M8 6h8M8 10h8M8 14h8M8 18h8"/>'],
+['orif','Plate and screws','ORIF','fixation internal nail','pro','<rect x="8" y="2" width="8" height="20" rx="3"/>'+dot(12,6)+dot(12,12)+dot(12,18)],
+['jr','Joint replacement','JR','arthroplasty tkr thr','pro','<path d="M5 11a7 7 0 0 1 14 0zM5 15h14M12 15v7"/>'],
+['asc','Arthroscopy','ASC','keyhole scope','pro','<circle cx="12" cy="12" r="9"/>'+dot(8,12,2)+dot(16,12,2)],
+['injn','Injection','INJ','steroid cortisone block','pro','<path d="M3 21l6-6M8 10l6 6M10 8l6 6 4-4-6-6zM17 7l4-4"/>'],
+['fus','Fusion','FUS','arthrodesis spine','pro','<path d="M5 3h14v7H5zM5 14h14v7H5zM12 10v4M8 10v4M16 10v4"/>'],
+['othp','Other procedure','OPR','','pro','<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>']];
+const sy=id=>SYM.find(s=>s[0]===id);
+const G=id=>`<g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${sy(id)[5]}</g>`;
+const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true">${G(id)}</svg>`;
+// ---- Body outlines: smooth curves through points ----
+const curve=p=>{const n=p.length,a=i=>p[(i+n)%n];let d=`M${p[0]}`;for(let i=0;i<n;i++){const[q,r,s,t]=[a(i-1),a(i),a(i+1),a(i+2)];d+=`C${r[0]+(s[0]-q[0])/6} ${r[1]+(s[1]-q[1])/6} ${s[0]-(t[0]-r[0])/6} ${s[1]-(t[1]-r[1])/6} ${s}`}return d+'Z'};
+const mir=h=>curve([...h.map(([x,y])=>[100+x,y]),...h.slice(1,-1).reverse().map(([x,y])=>[100-x,y])]);
+const flat={
+m:mir([[0,9],[10,11],[17,21],[18,35],[15,49],[9,59],[9.5,69],[14,76],[30,81],[43,87],[51,99],[54,120],[57,146],[63,172],[69,200],[74,213],[75,227],[70,240],[64,237],[62,222],[60,207],[53,180],[45,152],[41,128],[38,112],[37.5,132],[35,156],[33,176],[35,199],[39,222],[40,252],[37,290],[31,324],[33,350],[31,382],[23,416],[22,432],[29,444],[27,451],[13,451],[10,441],[12,425],[13,390],[11,355],[11,325],[10,290],[5,246],[0,234]]),
+f:mir([[0,12],[9,14],[15,23],[16,36],[13,49],[7.5,58],[7.5,69],[11,76],[24,82],[35,88],[42,99],[45,120],[49,146],[57,172],[63,199],[68,212],[69,226],[64,238],[59,235],[57,221],[55,207],[47,180],[39,152],[35,130],[32,113],[33,130],[29,150],[26,168],[31,190],[40,214],[42,240],[38,282],[29,322],[31,350],[28,384],[20,418],[19,433],[25,445],[23,451],[11,451],[8,441],[10,425],[11,390],[9,355],[9,325],[8,285],[4,248],[0,237]])};
+const prof={
+m:[[100,9],[112,13],[118,23],[118,32],[123,41],[118,45],[118,51],[114,59],[107,62],[107,73],[114,85],[122,102],[123,120],[118,143],[117,168],[117,192],[115,216],[118,246],[115,282],[109,318],[109,345],[106,380],[102,418],[106,434],[123,443],[125,451],[90,451],[87,443],[90,425],[88,395],[82,360],[87,326],[82,290],[78,255],[76,226],[80,204],[87,180],[83,150],[78,120],[82,95],[90,78],[92,66],[84,53],[81,34],[87,16]],
+f:[[100,12],[111,15],[116,24],[116,32],[121,41],[116,45],[116,51],[112,58],[106,61],[105,73],[110,85],[118,101],[127,117],[121,129],[115,146],[112,166],[116,190],[115,216],[118,244],[115,282],[108,320],[108,346],[105,380],[101,418],[104,434],[120,444],[122,451],[91,451],[88,443],[91,425],[89,395],[83,360],[88,326],[82,290],[74,252],[71,226],[77,204],[89,176],[86,150],[81,120],[84,96],[92,79],[94,66],[86,53],[84,34],[89,18]]};
+const arm=[[98,87],[107,95],[109,118],[106,150],[107,180],[108,208],[111,222],[107,237],[101,238],[98,224],[99,208],[94,180],[91,150],[88,120],[90,95]];
+const hairF='M100 6C78 6 76 26 77 44c1 12 5 18 10 18l3-14C84 30 92 22 100 22s16 8 10 26l3 14c5 0 9-6 10-18 1-18-1-38-23-38z',hairB='M100 6C78 6 76 26 77 44c1 13 7 20 23 20s22-7 23-20c1-18-1-38-23-38z';
+const D={front:'<path class="dt" d="M95 41q5 4 10 0M84 88q9 4 14 2M116 88q-9 4-14 2M99.500 178v5M89 322q-6 5-12 0M111 322q6 5 12 0"/>',back:'<path class="dt" d="M100 78v124M82 104q4 16 12 18M118 104q-4 16-12 18M100 206v26M80 236q10 6 18 0M120 236q-10 6-18 0M77 324h12M111 324h12"/>'};
+function body(v,m){
+ if(v==='front'||v==='back'){const h=m==='f'?`<path class="hr" d="${v==='front'?hairF:hairB}"/>`:'';return `<path class="sk" d="${flat[m]}"/>${D[v]}${h}`}
+ // Seen from the patient's left they face your left; from the right, your right
+ const h=m==='f'?'<path class="hr" d="M115 20C108 4 84 4 80 28c-2 14 0 28 8 34 6-4 8-10 8-18 8-4 12-14 19-24z"/>':'<path class="dt" d="M98 36q5-3 5 3t-4 6"/>';
+ return `<g ${v==='left'?'transform="matrix(-1 0 0 1 200 0)"':''}><path class="sk" d="${curve(prof[m])}"/><path class="sk" d="${curve(arm)}"/>${h}</g>`}
+const VIEWS={front:'Front',back:'Back',left:'Left side',right:'Right side'},LR={front:'RL',back:'LR'};
+const sideAt=(v,x)=>v==='left'?'L':v==='right'?'R':Math.abs(x-100)<7?'M':(x>100)===(v==='front')?'L':'R';
+const SN={L:'left',R:'right'};
+// ---- State ----
+const SEX={Mr:'m',Master:'m',Ms:'f',Mrs:'f',Miss:'f'};
+const blank=()=>({model:'f',title:'',views:['front','back'],items:[]});
+let S=blank(),live=false,sent='',seq=0,got=0;
+let past=[],draft=null,sel=0,sug=[],act=0,kc={};
+const snap=()=>{past.push(JSON.stringify(S));if(past.length>50)past.shift()};
+const say=t=>{$('say').textContent=t};
+const col=t=>t==='inj'?'inj':'pro';
+function mark(m,it,n,cls){return `<g class="mk ${col(it.type)} ${cls}" data-i="${cls==='new'?'d'+n:it.id}" transform="translate(${m.x-12} ${m.y-12})"><circle class="h" cx="12" cy="12" r="14"/>${it.sym?G(it.sym):'<circle cx="12" cy="12" r="5" fill="currentColor"/>'}${cls==='new'?'':`<text x="25" y="5">${n}</text>`}</g>`}
+function draw(){
+ $('app').className=(draft?'draft':'');$('form').hidden=!draft;$('new').disabled=!!draft;$('undo').disabled=!past.length;$('clear').disabled=!S.items.length;
+ for(const k in VIEWS)$('v-'+k).checked=S.views.includes(k);
+ $('m-m').checked=S.model==='m';$('m-f').checked=S.model==='f';$('mx').hidden=!!SEX[S.title];$('mx').textContent=S.title?`Title is ${S.title}, so choose the model yourself.`:'No patient title found. Run Patient, or choose the model yourself.';
+ const n=S.views.length,w=$('views').clientWidth;$('views').style.gridTemplateColumns=`repeat(${w<480?Math.min(n,2):n},minmax(0,1fr))`;
+ $('views').innerHTML=Object.keys(VIEWS).filter(v=>S.views.includes(v)).map(v=>`<div class="view"><h3>${VIEWS[v]}</h3><svg viewBox="14 0 172 458" data-v="${v}" tabindex="0" role="group" aria-label="${VIEWS[v]} view. Arrow keys move, Enter places a symbol">${LR[v]?`<text class="lr" x="28" y="60">${LR[v][0]}</text><text class="lr" x="162" y="60">${LR[v][1]}</text>`:''}${body(v,S.model)}${S.items.map((it,i)=>draft&&draft.id===it.id?'':it.marks.filter(m=>m.v===v).map(m=>mark(m,it,i+1,sel===it.id?'on':'')).join('')).join('')}${draft?draft.marks.map((m,i)=>m.v===v?mark(m,draft,i,'new'):'').join(''):''}</svg></div>`).join('');
+ const li=(it,i)=>{const off=[...new Set(it.marks.map(m=>m.v))].filter(v=>!S.views.includes(v));return `<li class="item ${col(it.type)}">${icon(it.sym)}<p><b>${i+1}. ${esc(sy(it.sym)[1])}</b>${it.note?'<br>'+esc(it.note):''}${it.marks.length?'':'<br><span class="dim">Not on the diagram</span>'}${off.length?`<br><span class="dim">Marked on hidden view: ${off.map(v=>VIEWS[v].toLowerCase()).join(', ')}</span>`:''}</p><div class="act"><button data-e="${it.id}" aria-label="Edit entry ${i+1}">Edit</button><button data-x="${it.id}" aria-label="Delete entry ${i+1}">Delete</button></div></li>`};
+ for(const s of 'RLM')$('l'+s).innerHTML=S.items.map((it,i)=>it.side===s?li(it,i):'').join('')||'<li class="dim">None logged</li>';
+ $('mid').hidden=!S.items.some(i=>i.side==='M');
+ if(draft)hints();persist()}
+function hints(){
+ const n=draft.marks.length;$('place').textContent=n?`${n} symbol${n>1?'s':''} placed. Click the body to add another, or a symbol to remove it.`:'No symbol on the body. Click it to add one, or leave it off.';
+ const bad=draft.side&&draft.side!=='M'&&draft.marks.map(m=>sideAt(m.v,m.x)).find(s=>s!=='M'&&s!==draft.side);$('warn').hidden=!bad;
+ if(bad){$('warntext').textContent=`Check the side: a symbol is on the patient’s ${SN[bad]}, but this entry says ${SN[draft.side]}.`;$('swap').textContent=`Change entry to ${SN[bad]}`;$('swap').dataset.s=bad}}
+// ---- Pop-up box: opens beside the click, stays on screen, drags by its heading ----
+const box=$('form');let at=null;
+const keep=(l,t)=>{box.style.left=Math.max(8,Math.min(l,innerWidth-box.offsetWidth-8))+'px';box.style.top=Math.max(8,Math.min(t,innerHeight-box.offsetHeight-8))+'px'};
+function pos(){if(!draft)return;const w=box.offsetWidth,h=box.offsetHeight;if(!at)return keep((innerWidth-w)/2,(innerHeight-h)/2);const[x,y]=at;
+ if(x+30+w<innerWidth)keep(x+30,y-90);else if(x-30-w>0)keep(x-30-w,y-90);else keep(x-w/2,y<innerHeight/2?y+26:y-26-h)}
+const po=new ResizeObserver(()=>{if(at!=='moved')pos();else if(draft)keep(box.offsetLeft,box.offsetTop)});po.observe(box);
+$('ftitle').onpointerdown=e=>{const dx=e.clientX-box.offsetLeft,dy=e.clientY-box.offsetTop;at='moved';e.target.setPointerCapture(e.pointerId);e.target.onpointermove=m=>keep(m.clientX-dx,m.clientY-dy);e.target.onpointerup=e.target.onpointercancel=()=>e.target.onpointermove=null};
+box.onkeydown=e=>{if(e.key==='Escape')$('cancel').click()};
+function open(it,p,mk){at=p||null;draft=it?JSON.parse(JSON.stringify(it)):{id:0,type:'inj',side:'',sym:'',note:'',marks:[]};if(mk){draft.marks.push(mk);draft.side=sideAt(mk.v,mk.x)}fill();$('err').textContent='';sel=0;draw();pos();$(it?'note':'sym').focus({preventScroll:true})}
+function fill(){$('ftitle').textContent=draft.id?'Edit entry':'New entry';for(const[r,k]of[['type','type'],['side','side']])document.querySelectorAll(`[name=${r}]`).forEach(e=>e.checked=e.value===draft[k]);$('sym').value=draft.sym?sy(draft.sym)[1]:'';$('note').value=draft.note}
+function put(v,x,y){draft.marks.push({v,x:Math.round(x),y:Math.round(y)});if(!draft.side){draft.side=sideAt(v,x);fill()}draw()}
+// ---- Searchable symbol list ----
+function find(q){q=q.trim().toLowerCase();sug=SYM.filter(s=>s[4]===draft.type&&(!q||q.split(/\s+/).every(w=>(s[1]+' '+s[2]+' '+s[3]).toLowerCase().includes(w))));act=0;list(true)}
+function list(show){$('opts').hidden=!show;$('sym').setAttribute('aria-expanded',show);if(!show){$('sym').removeAttribute('aria-activedescendant');return}
+ $('opts').innerHTML=sug.map((s,i)=>`<li role="option" id="o${i}" data-o="${i}" aria-selected="${i===act}" class="${col(s[4])}">${icon(s[0])}${esc(s[1])}<small>${s[2]}</small></li>`).join('')||'<li class="dim">No match. Try “other”.</li>';
+ if(sug.length){$('sym').setAttribute('aria-activedescendant','o'+act);$('o'+act).scrollIntoView({block:'nearest'})}}
+function choose(i){if(!sug[i])return;draft.sym=sug[i][0];$('sym').value=sug[i][1];list(false);draw()}
+$('sym').onfocus=()=>{$('sym').select();find('')};
+$('sym').oninput=e=>{draft.sym='';find(e.target.value)};
+$('sym').onblur=()=>{list(false);const q=$('sym').value.trim().toLowerCase();if(!draft?.sym&&draft&&q){const m=SYM.find(s=>s[4]===draft.type&&[s[1],s[2]].some(t=>t.toLowerCase()===q));if(m){draft.sym=m[0];$('sym').value=m[1]}}};
+$('sym').onkeydown=e=>{const o=!$('opts').hidden;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!o)return find('');act=(act+(e.key==='ArrowDown'?1:-1)+sug.length)%(sug.length||1);list(true)}else if(e.key==='Enter'){e.preventDefault();if(o)choose(act)}else if(e.key==='Escape'&&o){e.stopPropagation();list(false)}};
+$('opts').onpointerdown=e=>e.preventDefault();$('opts').onclick=e=>{const l=e.target.closest('[data-o]');if(l)choose(+l.dataset.o)};
+// ---- Events ----
+$('vs').innerHTML=Object.entries(VIEWS).map(([k,t])=>`<label><input type="checkbox" id="v-${k}" value="${k}"><span>${t}</span></label>`).join('');
+$('vs').onchange=e=>{const v=e.target.value,on=S.views.includes(v);if(on&&S.views.length===1){e.target.checked=true;say('At least one view stays on');return}S.views=on?S.views.filter(x=>x!==v):[...S.views,v];draw()};
+document.querySelectorAll('[name=model]').forEach(r=>r.onchange=()=>{S.model=r.value;draw()});
+document.querySelectorAll('[name=type]').forEach(r=>r.onchange=()=>{draft.type=r.value;if(draft.sym&&sy(draft.sym)[4]!==r.value){draft.sym='';$('sym').value=''}draw()});
+document.querySelectorAll('[name=side]').forEach(r=>r.onchange=()=>{draft.side=r.value;hints()});
+$('note').oninput=e=>draft.note=e.target.value;
+$('swap').onclick=e=>{draft.side=e.target.dataset.s;fill();draw()};
+$('new').onclick=()=>open();$('cancel').onclick=()=>{draft=null;draw();$('new').focus()};
+$('form').onsubmit=e=>{e.preventDefault();const miss=[!draft.side&&'the side',!draft.sym&&'a symbol'].filter(Boolean);if(miss.length){$('err').textContent='Choose '+miss.join(' and ')+' first.';return}
+ snap();draft.note=draft.note.trim();if(draft.id)S.items=S.items.map(i=>i.id===draft.id?draft:i);else{draft.id=1+Math.max(0,...S.items.map(i=>i.id));S.items.push(draft)}sel=draft.id;draft=null;draw();say('Entry saved');$('new').focus()};
+$('undo').onclick=()=>{if(!past.length)return;const o=JSON.parse(past.pop());S.items=o.items;draft=null;draw();say('Undone')};
+$('clear').onclick=()=>{snap();S.items=[];draft=null;draw();say('All entries cleared. Undo brings them back.')};
+$('lists').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.e)open(S.items.find(i=>i.id==b.dataset.e),[e.clientX,e.clientY]);else{snap();S.items=S.items.filter(i=>i.id!=b.dataset.x);if(draft&&draft.id==b.dataset.x)draft=null;draw();say('Entry deleted. Undo brings it back.')}};
+$('views').onclick=e=>{const s=e.target.closest('svg'),m=e.target.closest('.mk');if(!s)return;
+ if(!draft&&m){open(S.items.find(i=>i.id===+m.dataset.i),[e.clientX,e.clientY]);return}
+ if(m?.classList.contains('new')){draft.marks.splice(+m.dataset.i.slice(1),1);draw();return}
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());if(p.x<14||p.x>186)return;if(draft)put(s.dataset.v,p.x,p.y);else open(null,[e.clientX,e.clientY],{v:s.dataset.v,x:Math.round(p.x),y:Math.round(p.y)})};
+$('views').onkeydown=e=>{const s=e.target.closest('svg');if(!s)return;const v=s.dataset.v,c=kc[v]||=[100,120],d={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,-6],ArrowDown:[0,6]}[e.key];
+ if(d){e.preventDefault();c[0]=Math.min(180,Math.max(20,c[0]+d[0]));c[1]=Math.min(450,Math.max(8,c[1]+d[1]));s.querySelector('.cur')?.remove();s.insertAdjacentHTML('beforeend',`<path class="cur" d="M${c[0]-9} ${c[1]}h18M${c[0]} ${c[1]-9}v18"/>`)}
+ else if(e.key==='Enter'){e.preventDefault();if(draft){put(v,...c);$('views').querySelector(`[data-v=${v}]`)?.focus()}else{const b=s.getBoundingClientRect();open(null,[b.left+b.width/2,b.top+b.height/2],{v,x:c[0],y:c[1]})}}};
+let lw=0;const ro=new ResizeObserver(()=>{const w=$('views').clientWidth;if((w<480)!==(lw<480)||!lw){lw=w;draw()}});ro.observe($('views'));
+// ---- Link to Word: the hidden home.html page stores everything inside the document ----
+const stat=(t,bad)=>{$('stat').textContent=t;$('stat').className=bad?'bad':'dim'};
+const lock=on=>{for(const i of['app'])$(i).inert=on;document.querySelector('header .act').inert=on};
+const post=m=>Office.context.ui.messageParent(JSON.stringify(m));
+function persist(){if(!live)return;const j=JSON.stringify(S);if(j===sent)return;sent=j;seq++;stat('Saving…');const n=seq;try{post({do:'save',seq,S})}catch(e){stat('Not saved: '+e.message,true);return}
+ setTimeout(()=>{if(got<n)stat('Not saved. Word is not responding. Close this window and reopen it.',true)},4000)}
+// Only accept values this page understands
+function clean(d){const o=blank(),N=v=>Number.isFinite(+v)?+v:100;if(!d||typeof d!=='object')return o;
+ if(d.model==='m'||d.model==='f')o.model=d.model;o.title=String(d.title||'').slice(0,12);
+ const v=(Array.isArray(d.views)?d.views:[]).filter(x=>Object.hasOwn(VIEWS,x));if(v.length)o.views=[...new Set(v)];
+ o.items=(Array.isArray(d.items)?d.items:[]).filter(i=>i&&sy(i.sym)&&'RLM'.includes(i.side)&&i.side).map((i,n)=>({id:n+1,type:sy(i.sym)[4],side:i.side,sym:i.sym,note:String(i.note||''),marks:(Array.isArray(i.marks)?i.marks:[]).filter(m=>m&&Object.hasOwn(VIEWS,m.v)).map(m=>({v:m.v,x:N(m.x),y:N(m.y)}))}));return o}
+function setTitle(t){t=String(t||'').replace(/\.$/,'').slice(0,12);if(t===S.title)return;S.title=t;if(SEX[t])S.model=SEX[t]}
+function hear(a){let m;try{m=JSON.parse(a.message)}catch{return}
+ if(m.do==='load'){if(live)return;S=clean(m.S);sent=JSON.stringify(S);setTitle(m.title);live=true;lock(false);stat('Saved in this document');draw()}
+ else if(m.do==='title'&&live){setTitle(m.title);draw()}
+ else if(m.do==='saved'){got=Math.max(got,m.seq);if(m.error)stat('Not saved: '+m.error,true);else if(m.seq===seq)stat('Saved in this document. Press Cmd+S in Word to keep it.')}}
+lock(true);draw();
+Office.onReady(i=>{if(!i.host){stat('Open this from the Injury Log button in Word.',true);return}
+ Office.context.ui.addHandlerAsync(Office.EventType.DialogParentMessageReceived,hear,()=>{post({do:'hello'});let n=0;const t=setInterval(()=>{if(live)return clearInterval(t);if(++n>5){clearInterval(t);stat('Could not reach Word. Close this window and reopen it.',true)}else post({do:'hello'})},1200)});
+ // Pick up a changed title when you come back to this window
+ addEventListener('focus',()=>{if(live)post({do:'title'})})});
+}</script></body></html>
